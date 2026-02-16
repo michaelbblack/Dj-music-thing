@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DJ Training Game</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Segoe UI', 'Consolas', monospace;
+      background: #0a0a0f;
+      color: #e0e0e0;
+      overflow: hidden;
+      height: 100vh;
+    }
+
+    /* ─── Layout ─── */
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      height: 100vh;
+      padding: 16px;
+      gap: 12px;
+    }
+
+    /* ─── Top bar: loader + controls ─── */
+    .top-bar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      background: #14141e;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid #2a2a3a;
+    }
+
+    .top-bar button {
+      background: #2a2a4a;
+      color: #ccc;
+      border: 1px solid #444;
+      padding: 6px 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .top-bar button:hover:not(:disabled) { background: #3a3a5a; }
+    .top-bar button:disabled { opacity: 0.4; cursor: default; }
+
+    .top-bar label {
+      font-size: 12px;
+      color: #888;
+    }
+    .top-bar input[type="file"] {
+      font-size: 11px;
+      width: 160px;
+    }
+
+    /* ─── Main HUD ─── */
+    .hud {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      position: relative;
+    }
+
+    .phase {
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      color: #555;
+      transition: color 0.2s;
+    }
+    .phase.go { color: #0f0; }
+    .phase.countdown { color: #ff0; }
+    .phase.lead-in { color: #fa0; }
+
+    .callout {
+      font-size: 36px;
+      font-weight: bold;
+      text-align: center;
+      min-height: 50px;
+      transition: color 0.15s;
+    }
+    .callout.pre { color: #888; }
+    .callout.lead-in { color: #faaa30; }
+    .callout.countdown { color: #eedd30; }
+    .callout.go { color: #00ff44; font-size: 64px; text-shadow: 0 0 30px #00ff44; }
+    .callout.evaluated { color: #777; }
+    .callout.finished { color: #8af; }
+
+    #status {
+      font-size: 20px;
+      color: #aaa;
+      min-height: 28px;
+    }
+
+    #score {
+      font-size: 22px;
+      font-weight: bold;
+      color: #8af;
+    }
+
+    /* ─── Toast ─── */
+    .toast {
+      position: absolute;
+      bottom: 10%;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 24px;
+      font-weight: bold;
+      padding: 10px 30px;
+      border-radius: 8px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    .toast.visible { opacity: 1; }
+    .toast.grade-perfect { background: #0a3a0a; color: #0f0; border: 1px solid #0f0; }
+    .toast.grade-great { background: #2a2a0a; color: #ff0; border: 1px solid #ff0; }
+    .toast.grade-good { background: #2a1a0a; color: #fa0; border: 1px solid #fa0; }
+    .toast.grade-miss { background: #3a0a0a; color: #f44; border: 1px solid #f44; }
+
+    /* ─── Bottom: controls + debug ─── */
+    .bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      max-height: 40vh;
+      overflow-y: auto;
+    }
+
+    /* ─── Mixer controls panel ─── */
+    .controls-panel {
+      background: #14141e;
+      border: 1px solid #2a2a3a;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .controls-panel h3 {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .crossfader-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .crossfader-row label { font-size: 12px; color: #aaa; width: 20px; text-align: center; }
+    .crossfader-row input[type="range"] { flex: 1; }
+
+    .keyboard-help {
+      font-size: 11px;
+      color: #666;
+      line-height: 1.6;
+    }
+    .keyboard-help kbd {
+      background: #2a2a3a;
+      padding: 1px 5px;
+      border-radius: 3px;
+      border: 1px solid #444;
+    }
+
+    /* ─── MIDI mapping panel ─── */
+    .mapping-panel {
+      background: #14141e;
+      border: 1px solid #2a2a3a;
+      border-radius: 8px;
+      padding: 12px;
+    }
+    .mapping-panel h3 {
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 8px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .learn-status {
+      font-size: 12px;
+      padding: 4px 8px;
+      margin-bottom: 6px;
+      border-radius: 4px;
+      min-height: 22px;
+    }
+    .learn-status.active { background: #2a2a0a; color: #ff0; }
+    .learn-status.mapped { background: #0a2a0a; color: #0f0; }
+
+    .mapping-table {
+      width: 100%;
+      font-size: 11px;
+      border-collapse: collapse;
+    }
+    .mapping-table th {
+      text-align: left;
+      color: #666;
+      padding: 3px 6px;
+      border-bottom: 1px solid #2a2a3a;
+    }
+    .mapping-table td {
+      padding: 3px 6px;
+      border-bottom: 1px solid #1a1a2a;
+    }
+    .mapping-table .unmapped { color: #555; font-style: italic; }
+    .mapping-table button {
+      background: #2a2a4a;
+      color: #aaa;
+      border: 1px solid #444;
+      padding: 2px 8px;
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 10px;
+    }
+    .mapping-table button:hover { background: #3a3a5a; }
+
+    /* ─── Debug overlay ─── */
+    #debug {
+      position: fixed;
+      top: 8px;
+      right: 8px;
+      background: rgba(0,0,0,0.85);
+      color: #0f0;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 11px;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #1a3a1a;
+      white-space: pre;
+      max-width: 450px;
+      max-height: 50vh;
+      overflow: auto;
+      z-index: 100;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top bar -->
+    <div class="top-bar">
+      <button id="btn-demo">Load Demo Lesson</button>
+      <button id="btn-start" disabled>Start</button>
+      <span style="color:#444">│</span>
+      <label>Track A: <input type="file" id="file-a" accept="audio/*"></label>
+      <label>Track B: <input type="file" id="file-b" accept="audio/*"></label>
+      <label>Lesson: <input type="file" id="file-lesson" accept=".json"></label>
+      <button id="btn-load">Load Custom</button>
+    </div>
+
+    <!-- Main HUD -->
+    <div class="hud">
+      <div id="phase" class="phase">IDLE</div>
+      <div id="callout" class="callout">Load a lesson to begin</div>
+      <div id="status"></div>
+      <div id="score">Score: 0</div>
+      <div id="toast" class="toast"></div>
+    </div>
+
+    <!-- Bottom panels -->
+    <div class="bottom">
+      <!-- Mixer controls -->
+      <div class="controls-panel">
+        <h3>Mixer Controls</h3>
+        <div class="crossfader-row">
+          <label>A</label>
+          <input type="range" id="crossfader-slider" min="0" max="1" step="0.01" value="0.5">
+          <label>B</label>
+        </div>
+        <div class="keyboard-help">
+          <kbd>←</kbd> / <kbd>→</kbd> Crossfader &nbsp;
+          <kbd>Q</kbd> Play/Pause A &nbsp;
+          <kbd>W</kbd> Play/Pause B &nbsp;
+          <kbd>D</kbd> Toggle debug
+        </div>
+      </div>
+
+      <!-- MIDI mapping -->
+      <div class="mapping-panel">
+        <h3>MIDI Mapping</h3>
+        <div id="learn-status" class="learn-status"></div>
+        <table class="mapping-table">
+          <thead>
+            <tr><th>Control</th><th>Mapping</th><th></th></tr>
+          </thead>
+          <tbody id="mapping-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Debug overlay -->
+  <pre id="debug">--- DEBUG ---
+(waiting for lesson...)</pre>
+
+  <script src="../dist/renderer/bundle.js"></script>
+</body>
+</html>

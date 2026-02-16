@@ -1,0 +1,34 @@
+{
+  "name": "Intro to Crossfading",
+  "trackA": "track-a.mp3",
+  "trackB": "track-b.mp3",
+  "bpm": 128,
+  "beatsPerBar": 4,
+  "leadInBeats": 4,
+  "steps": [
+    {
+      "label": "Crossfade A → B",
+      "phraseABeats": 32,
+      "phraseBBeats": 32,
+      "windowBeats": 4,
+      "rampBeats": 16,
+      "targetMix": "B"
+    },
+    {
+      "label": "Crossfade B → A",
+      "phraseABeats": 64,
+      "phraseBBeats": 64,
+      "windowBeats": 4,
+      "rampBeats": 16,
+      "targetMix": "A"
+    },
+    {
+      "label": "Quick cut to B",
+      "phraseABeats": 96,
+      "phraseBBeats": 96,
+      "windowBeats": 2,
+      "rampBeats": 8,
+      "targetMix": "B"
+    }
+  ]
+}
